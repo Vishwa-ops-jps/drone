@@ -248,10 +248,39 @@ def write_interactive_html(drones, src_w, src_h, out_path):
       padding: 0 6px;
       white-space: nowrap;
     }}
+    .creator-msg {{
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 18px;
+      background: rgba(8, 13, 30, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 110, 140, 0.35);
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #f4f7ff;
+      letter-spacing: 0.2px;
+      text-shadow: 0 0 10px rgba(130, 170, 255, 0.5);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      white-space: nowrap;
+    }}
+    .creator-msg .heart {{
+      display: inline-block;
+      color: #ff4d6d;
+      animation: heartbeat 1.4s ease-in-out infinite;
+    }}
+    @keyframes heartbeat {{
+      0%, 100% {{ transform: scale(1); }}
+      50% {{ transform: scale(1.22); }}
+    }}
   </style>
 </head>
 <body>
   <canvas id="sky"></canvas>
+  <div class="creator-msg">If you like my creator, pls DM me <span class="heart">&#10084;&#65039;</span></div>
   <div class="hud">
     <span class="badge" id="countBadge">{len(drones)} Drones</span>
     <button id="replayBtn">Replay Launch</button>
