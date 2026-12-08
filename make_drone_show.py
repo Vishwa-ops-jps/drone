@@ -278,14 +278,14 @@ def write_interactive_html(drones, src_w, src_h, out_path):
     let startTime = performance.now();
 
     function sampleTextDrones() {{
-      const tw = 420;
-      const th = 46;
+      const tw = 760;
+      const th = 72;
       const off = document.createElement("canvas");
       off.width = tw;
       off.height = th;
       const octx = off.getContext("2d");
-      octx.font = "bold 24px system-ui, -apple-system, Segoe UI, sans-serif";
-      octx.textAlign = "center";
+      octx.font = "600 34px system-ui, -apple-system, Segoe UI, sans-serif";
+      if ("letterSpacing" in octx) octx.letterSpacing = "2.5px";
       octx.textBaseline = "middle";
 
       const textPart = "If you like my creator, pls DM me ";
@@ -303,11 +303,11 @@ def write_interactive_html(drones, src_w, src_h, out_path):
 
       const data = octx.getImageData(0, 0, tw, th).data;
       const pts = [];
-      for (let y = 0; y < th; y += 2) {{
-        for (let x = 0; x < tw; x += 2) {{
+      for (let y = 0; y < th; y += 3) {{
+        for (let x = 0; x < tw; x += 3) {{
           const idx = (y * tw + x) * 4;
           const a = data[idx + 3];
-          if (a < 90) continue;
+          if (a < 145) continue;
           pts.push({{
             nx: x / tw,
             ny: y / th,
@@ -409,8 +409,8 @@ def write_interactive_html(drones, src_w, src_h, out_path):
         d.ty = oy + d.ny * fh;
       }}
 
-      const textW = Math.min(W * 0.90, 560);
-      const textH = textW * (46 / 420);
+      const textW = Math.min(W * 0.92, 620);
+      const textH = textW * (72 / 760);
       const tox = (W - textW) / 2;
       const toy = oy + fh + Math.max(12, (H * 0.78 - (oy + fh) - textH) * 0.45);
       for (const d of textDrones) {{
