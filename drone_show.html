@@ -59,39 +59,10 @@
       padding: 0 6px;
       white-space: nowrap;
     }
-    .creator-msg {
-      position: fixed;
-      bottom: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 8px 18px;
-      background: rgba(8, 13, 30, 0.78);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 110, 140, 0.35);
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 500;
-      color: #f4f7ff;
-      letter-spacing: 0.2px;
-      text-shadow: 0 0 10px rgba(130, 170, 255, 0.5);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-      z-index: 10;
-      white-space: nowrap;
-    }
-    .creator-msg .heart {
-      display: inline-block;
-      color: #ff4d6d;
-      animation: heartbeat 1.4s ease-in-out infinite;
-    }
-    @keyframes heartbeat {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.22); }
-    }
   </style>
 </head>
 <body>
   <canvas id="sky"></canvas>
-  <div class="creator-msg">If you like my creator, pls DM me <span class="heart">&#10084;&#65039;</span></div>
   <div class="hud">
     <span class="badge" id="countBadge">15777 Drones</span>
     <button id="replayBtn">Replay Launch</button>
@@ -113,8 +84,53 @@
     let stars = [];
     let skyline = [];
     let drones = [];
+    let textDrones = [];
     let mode = "forming"; // forming | scattered
     let startTime = performance.now();
+
+    function sampleTextDrones() {
+      const tw = 420;
+      const th = 46;
+      const off = document.createElement("canvas");
+      off.width = tw;
+      off.height = th;
+      const octx = off.getContext("2d");
+      octx.font = "bold 24px system-ui, -apple-system, Segoe UI, sans-serif";
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+
+      const textPart = "If you like my creator, pls DM me ";
+      const heartPart = "♥";
+      const totalW = octx.measureText(textPart + heartPart).width;
+      const textW = octx.measureText(textPart).width;
+      const startX = (tw - totalW) / 2;
+
+      octx.textAlign = "left";
+      octx.fillStyle = "#e8f2ff";
+      octx.fillText(textPart, startX, th / 2);
+
+      octx.fillStyle = "#ff4d79";
+      octx.fillText(heartPart, startX + textW, th / 2);
+
+      const data = octx.getImageData(0, 0, tw, th).data;
+      const pts = [];
+      for (let y = 0; y < th; y += 2) {
+        for (let x = 0; x < tw; x += 2) {
+          const idx = (y * tw + x) * 4;
+          const a = data[idx + 3];
+          if (a < 90) continue;
+          pts.push({
+            nx: x / tw,
+            ny: y / th,
+            r: data[idx],
+            g: data[idx + 1],
+            b: data[idx + 2],
+            isText: true
+          });
+        }
+      }
+      return pts;
+    }
 
     function resize() {
       W = window.innerWidth;
@@ -147,12 +163,32 @@
 
     function buildDrones(rawList) {
       const horizonY = H * 0.8;
-      drones = rawList.map((d, i) => ({
+      const textPts = sampleTextDrones();
+      textDrones = textPts.map((d) => ({
         nx: d.nx,
         ny: d.ny,
         r: d.r,
         g: d.g,
         b: d.b,
+        isText: true,
+        x: W * (0.2 + Math.random() * 0.6),
+        y: horizonY + 10 + Math.random() * 30,
+        vx: 0,
+        vy: 0,
+        tx: 0,
+        ty: 0,
+        phase: Math.random() * Math.PI * 2,
+        delay: 1.0 + Math.random() * 0.8,
+        twinkle: 0.8 + Math.random() * 0.5
+      }));
+
+      drones = rawList.map((d) => ({
+        nx: d.nx,
+        ny: d.ny,
+        r: d.r,
+        g: d.g,
+        b: d.b,
+        isText: false,
         x: W * (0.2 + Math.random() * 0.6),
         y: horizonY + 10 + Math.random() * 30,
         vx: 0,
@@ -163,12 +199,12 @@
         delay: (1 - d.ny) * 1.2 + Math.random() * 0.6,
         twinkle: 0.7 + Math.random() * 0.6
       }));
-      countBadge.textContent = `${drones.length} Drones`;
+      countBadge.textContent = `${drones.length + textDrones.length} Drones`;
       updateTargets();
     }
 
     function updateTargets() {
-      const maxH = H * 0.68;
+      const maxH = H * 0.61;
       const maxW = W * 0.84;
       let fh = maxH;
       let fw = fh * aspect;
@@ -177,11 +213,20 @@
         fh = fw / aspect;
       }
       const ox = (W - fw) / 2;
-      const oy = H * 0.06;
+      const oy = H * 0.05;
 
       for (const d of drones) {
         d.tx = ox + d.nx * fw;
         d.ty = oy + d.ny * fh;
+      }
+
+      const textW = Math.min(W * 0.90, 560);
+      const textH = textW * (46 / 420);
+      const tox = (W - textW) / 2;
+      const toy = oy + fh + Math.max(12, (H * 0.78 - (oy + fh) - textH) * 0.45);
+      for (const d of textDrones) {
+        d.tx = tox + d.nx * textW;
+        d.ty = toy + d.ny * textH;
       }
     }
 
@@ -189,7 +234,7 @@
       mode = "forming";
       startTime = performance.now();
       const horizonY = H * 0.8;
-      for (const d of drones) {
+      for (const d of [...drones, ...textDrones]) {
         d.x = W * (0.15 + Math.random() * 0.7);
         d.y = horizonY + Math.random() * 25;
         d.vx = (Math.random() - 0.5) * 2;
@@ -200,7 +245,7 @@
     function toggleScatter() {
       if (mode === "forming") {
         mode = "scattered";
-        for (const d of drones) {
+        for (const d of [...drones, ...textDrones]) {
           d.tx = W * (0.08 + Math.random() * 0.84);
           d.ty = H * (0.06 + Math.random() * 0.65);
         }
@@ -231,7 +276,7 @@
       }
 
       // Draw drones with crisp, non-blown-out LEDs
-      for (const d of drones) {
+      for (const d of [...drones, ...textDrones]) {
         if (elapsed < d.delay && mode === "forming") continue;
 
         // Subtle synchronized breeze wave so facial features never scramble
