@@ -368,7 +368,7 @@ def write_interactive_html(drones, src_w, src_h, out_path):
         tx: 0,
         ty: 0,
         phase: Math.random() * Math.PI * 2,
-        delay: 1.0 + Math.random() * 0.8,
+        delay: 0.25 + Math.random() * 0.35,
         twinkle: 0.8 + Math.random() * 0.5
       }}));
 
@@ -484,8 +484,10 @@ def write_interactive_html(drones, src_w, src_h, out_path):
         const dx = d.tx + hoverX - d.x;
         const dy = d.ty + hoverY - d.y;
 
-        d.vx = (d.vx + dx * 0.06) * 0.80;
-        d.vy = (d.vy + dy * 0.06) * 0.80;
+        const spring = d.isText ? 0.12 : 0.06;
+        const damp = d.isText ? 0.74 : 0.80;
+        d.vx = (d.vx + dx * spring) * damp;
+        d.vy = (d.vy + dy * spring) * damp;
         d.x += d.vx;
         d.y += d.vy;
 
