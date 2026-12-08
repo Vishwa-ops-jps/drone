@@ -276,6 +276,7 @@ def write_interactive_html(drones, src_w, src_h, out_path):
     let textDrones = [];
     let mode = "forming"; // forming | scattered
     let startTime = performance.now();
+    let scatterTimer = null;
 
     function sampleTextDrones() {{
       const tw = 760;
@@ -420,6 +421,7 @@ def write_interactive_html(drones, src_w, src_h, out_path):
     }}
 
     function launch() {{
+      if (scatterTimer) {{ clearTimeout(scatterTimer); scatterTimer = null; }}
       mode = "forming";
       startTime = performance.now();
       const horizonY = H * 0.8;
@@ -432,12 +434,20 @@ def write_interactive_html(drones, src_w, src_h, out_path):
     }}
 
     function toggleScatter() {{
+      if (scatterTimer) {{ clearTimeout(scatterTimer); scatterTimer = null; }}
       if (mode === "forming") {{
         mode = "scattered";
         for (const d of [...drones, ...textDrones]) {{
           d.tx = W * (0.08 + Math.random() * 0.84);
           d.ty = H * (0.06 + Math.random() * 0.65);
         }}
+        scatterTimer = setTimeout(() => {{
+          if (mode === "scattered") {{
+            mode = "forming";
+            updateTargets();
+          }}
+          scatterTimer = null;
+        }}, 2000);
       }} else {{
         mode = "forming";
         updateTargets();
