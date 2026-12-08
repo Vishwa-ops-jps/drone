@@ -37,11 +37,11 @@ def sample_drones(img_path: str, cols: int = 115):
             lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
             edge = epixels[x, y] / 255.0
 
-            # Gentle elliptical vignette centered on the boy so the edges fade cleanly into the night sky
-            dx = (x / cols - 0.50) / 0.50
-            dy = (y / rows - 0.48) / 0.52
+            # Gentle elliptical vignette centered higher (cy=0.40) so face & hair stay 100% bright
+            dx = (x / cols - 0.50) / 0.52
+            dy = (y / rows - 0.40) / 0.62
             dist = math.sqrt(dx * dx + dy * dy)
-            vignette = max(0.0, min(1.0, 1.24 - dist * 0.78))
+            vignette = max(0.0, min(1.0, 1.32 - dist * 0.72))
 
             if vignette < 0.20:
                 continue
@@ -390,48 +390,45 @@ def write_interactive_html(drones, src_w, src_h, out_path):
         ctx.fillRect(s.x, s.y, s.r, s.r);
       }}
 
-      // Update & draw drones with additive glow
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-
+      // Draw drones with crisp, non-blown-out LEDs
       for (const d of drones) {{
         if (elapsed < d.delay && mode === "forming") continue;
 
-        const hoverX = Math.sin(elapsed * 1.4 + d.phase) * 1.6;
-        const hoverY = Math.cos(elapsed * 1.7 + d.phase) * 1.6;
+        // Subtle synchronized breeze wave so facial features never scramble
+        const hoverX = Math.sin(elapsed * 1.1 + d.ny * 5.0) * 0.35;
+        const hoverY = Math.cos(elapsed * 1.3 + d.nx * 5.0) * 0.35;
         const dx = d.tx + hoverX - d.x;
         const dy = d.ty + hoverY - d.y;
 
-        d.vx = (d.vx + dx * 0.045) * 0.82;
-        d.vy = (d.vy + dy * 0.045) * 0.82;
+        d.vx = (d.vx + dx * 0.06) * 0.80;
+        d.vy = (d.vy + dy * 0.06) * 0.80;
         d.x += d.vx;
         d.y += d.vy;
 
-        const pulse = 0.82 + 0.18 * Math.sin(elapsed * 3.0 * d.twinkle + d.phase);
+        const pulse = 0.90 + 0.10 * Math.sin(elapsed * 2.5 * d.twinkle + d.phase);
         const col = `rgba(${{d.r}}, ${{d.g}}, ${{d.b}},`;
 
-        // Tight outer glow for high clarity
-        ctx.fillStyle = `${{col}} ${{(0.14 * pulse).toFixed(3)}})`;
+        // Subtle tight halo (no additive whiteout)
+        ctx.fillStyle = `${{col}} ${{(0.12 * pulse).toFixed(3)}})`;
         ctx.beginPath();
-        ctx.arc(d.x, d.y, 3.0, 0, Math.PI * 2);
+        ctx.arc(d.x, d.y, 2.2, 0, Math.PI * 2);
         ctx.fill();
 
         // Crisp core LED
-        ctx.fillStyle = `${{col}} ${{(0.95 * pulse).toFixed(3)}})`;
+        ctx.fillStyle = `${{col}} ${{(0.96 * pulse).toFixed(3)}})`;
         ctx.beginPath();
-        ctx.arc(d.x, d.y, 1.45, 0, Math.PI * 2);
+        ctx.arc(d.x, d.y, 1.15, 0, Math.PI * 2);
         ctx.fill();
 
         // Faint water reflection
         if (d.y < horizonY) {{
           const ry = horizonY + (horizonY - d.y) * 0.25;
           if (ry < H) {{
-            ctx.fillStyle = `${{col}} ${{(0.07 * pulse).toFixed(3)}})`;
-            ctx.fillRect(d.x - 1.5, ry, 3, 2);
+            ctx.fillStyle = `${{col}} ${{(0.06 * pulse).toFixed(3)}})`;
+            ctx.fillRect(d.x - 1, ry, 2, 1.5);
           }}
         }}
       }}
-      ctx.restore();
 
       // City skyline silhouette
       ctx.fillStyle = "#050812";
@@ -508,15 +505,17 @@ def write_interactive_html(drones, src_w, src_h, out_path):
 
 def main():
     drones_hd, src_w, src_h = sample_drones(INPUT_IMAGE, cols=115)
-    drones_web, _, _ = sample_drones(INPUT_IMAGE, cols=92)
+    drones_web, _, _ = sample_drones(INPUT_IMAGE, cols=110)
     png_out = os.path.join(OUT_DIR, "drone_show_illusion.png")
     artifact_png = os.path.join(ARTIFACT_DIR, "drone_show_illusion.png")
     html_out = os.path.join(OUT_DIR, "drone_show.html")
+    index_out = os.path.join(OUT_DIR, "index.html")
 
     render_static_png(drones_hd, src_w, src_h, png_out)
     render_static_png(drones_hd, src_w, src_h, artifact_png)
     write_interactive_html(drones_web, src_w, src_h, html_out)
-    print(f"Generated {len(drones_hd)} HD drones -> {png_out} and {len(drones_web)} web drones -> {html_out}")
+    write_interactive_html(drones_web, src_w, src_h, index_out)
+    print(f"Generated {len(drones_hd)} HD drones -> {png_out} and {len(drones_web)} web drones -> {index_out}")
 
 
 if __name__ == "__main__":
